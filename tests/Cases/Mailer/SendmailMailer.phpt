@@ -69,14 +69,16 @@ Toolkit::test(function (): void {
 Toolkit::test(function (): void {
 	$mailer = new TestSendmailMailer();
 
-	$eventTriggered = false;
-	$capturedMailer = null;
-	$capturedMail = null;
+	$state = (object) [
+		'eventTriggered' => false,
+		'capturedMailer' => null,
+		'capturedMail' => null,
+	];
 
-	$mailer->onSend[] = function ($m, $mail) use (&$eventTriggered, &$capturedMailer, &$capturedMail): void {
-		$eventTriggered = true;
-		$capturedMailer = $m;
-		$capturedMail = $mail;
+	$mailer->onSend[] = function ($m, $mail) use ($state): void {
+		$state->eventTriggered = true;
+		$state->capturedMailer = $m;
+		$state->capturedMail = $mail;
 	};
 
 	$message = new Message();
@@ -86,25 +88,25 @@ Toolkit::test(function (): void {
 
 	$mailer->send($message);
 
-	Assert::true($eventTriggered);
-	Assert::same($mailer, $capturedMailer);
-	Assert::same($message, $capturedMail);
+	Assert::true($state->eventTriggered);
+	Assert::same($mailer, $state->capturedMailer);
+	Assert::same($message, $state->capturedMail);
 });
 
 // Test multiple onSend callbacks
 Toolkit::test(function (): void {
 	$mailer = new TestSendmailMailer();
 
-	$callCount = 0;
+	$state = (object) ['callCount' => 0];
 
-	$mailer->onSend[] = function () use (&$callCount): void {
-		$callCount++;
+	$mailer->onSend[] = function () use ($state): void {
+		$state->callCount++;
 	};
-	$mailer->onSend[] = function () use (&$callCount): void {
-		$callCount++;
+	$mailer->onSend[] = function () use ($state): void {
+		$state->callCount++;
 	};
-	$mailer->onSend[] = function () use (&$callCount): void {
-		$callCount++;
+	$mailer->onSend[] = function () use ($state): void {
+		$state->callCount++;
 	};
 
 	$message = new Message();
@@ -114,7 +116,7 @@ Toolkit::test(function (): void {
 
 	$mailer->send($message);
 
-	Assert::same(3, $callCount);
+	Assert::same(3, $state->callCount);
 });
 
 // Test onSend events array is empty by default

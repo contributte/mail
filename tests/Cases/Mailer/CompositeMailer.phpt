@@ -5,12 +5,12 @@ namespace Tests\Cases\Mailer;
 use Contributte\Mail\Mailer\CompositeMailer;
 use Contributte\Mail\Mailer\DevNullMailer;
 use Contributte\Tester\Toolkit;
-use Exception;
 use Nette\Mail\Mailer;
 use Nette\Mail\Message;
 use Tester\Assert;
 use Tests\Fixtures\ModifyMailer;
 use Tests\Fixtures\ThrowingMailer;
+use Throwable;
 
 require_once __DIR__ . '/../../bootstrap.php';
 
@@ -103,7 +103,7 @@ Toolkit::test(function (): void {
 
 	Assert::exception(function () use ($cm, $message): void {
 		$cm->send($message);
-	}, Exception::class, 'Test exception');
+	}, Throwable::class, 'Test exception');
 });
 
 // Test default is non-silent mode
@@ -118,21 +118,15 @@ Toolkit::test(function (): void {
 
 	Assert::exception(function () use ($cm, $message): void {
 		$cm->send($message);
-	}, Exception::class);
+	}, Throwable::class);
 });
 
 // Test that each mailer receives a clone of the message
 Toolkit::test(function (): void {
-	$messages = [];
-	$collector = new class ($messages) implements Mailer {
+	$collector = new class implements Mailer {
 
 		/** @var array<Message> */
-		private array $messages;
-
-		public function __construct(array &$messages)
-		{
-			$this->messages = &$messages;
-		}
+		public array $messages = [];
 
 		public function send(Message $mail): void
 		{
@@ -152,24 +146,18 @@ Toolkit::test(function (): void {
 
 	$cm->send($original);
 
-	Assert::count(2, $messages);
+	Assert::count(2, $collector->messages);
 	// Each mailer receives a clone, not the original
-	Assert::notSame($original, $messages[0]);
-	Assert::notSame($original, $messages[1]);
-	Assert::notSame($messages[0], $messages[1]);
+	Assert::notSame($original, $collector->messages[0]);
+	Assert::notSame($original, $collector->messages[1]);
+	Assert::notSame($collector->messages[0], $collector->messages[1]);
 });
 
 // Test silent mode continues to next mailer after exception
 Toolkit::test(function (): void {
-	$called = false;
-	$afterException = new class ($called) implements Mailer {
+	$afterException = new class implements Mailer {
 
-		private bool $called;
-
-		public function __construct(bool &$called)
-		{
-			$this->called = &$called;
-		}
+		public bool $called = false;
 
 		public function send(Message $mail): void
 		{
@@ -189,5 +177,5 @@ Toolkit::test(function (): void {
 
 	$cm->send($message);
 
-	Assert::true($called);
+	Assert::true($afterException->called);
 });
