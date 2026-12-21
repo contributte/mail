@@ -16,20 +16,23 @@ if (!extension_loaded('imap')) {
 	Environment::skip('IMAP extension is required for these tests.');
 }
 
-// Helper function to create headers stdClass
-function createHeaders(array $data = []): stdClass
-{
+/**
+ * @param array<string, mixed> $data
+ */
+$createHeaders = static function (array $data = []): stdClass {
 	$headers = new stdClass();
 	foreach ($data as $key => $value) {
 		$headers->$key = $value;
 	}
 
 	return $headers;
-}
+};
 
-// Helper function to create structure stdClass
-function createStructure(int $encoding = 0, array $parameters = [], ?array $parts = null): stdClass
-{
+/**
+ * @param array<int, array{attribute: string, value: string}> $parameters
+ * @param array<int, array{encoding?: int}>|null $parts
+ */
+$createStructure = static function (int $encoding = 0, array $parameters = [], ?array $parts = null): stdClass {
 	$structure = new stdClass();
 	$structure->encoding = $encoding;
 	$structure->parameters = [];
@@ -51,7 +54,7 @@ function createStructure(int $encoding = 0, array $parameters = [], ?array $part
 	}
 
 	return $structure;
-}
+};
 
 // Test constants are defined
 Toolkit::test(function (): void {
@@ -63,9 +66,9 @@ Toolkit::test(function (): void {
 });
 
 // Test basic message construction
-Toolkit::test(function (): void {
-	$headers = createHeaders(['subject' => 'Test Subject', 'from' => 'test@example.com']);
-	$structure = createStructure();
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$headers = $createHeaders(['subject' => 'Test Subject', 'from' => 'test@example.com']);
+	$structure = $createStructure();
 	$body = ['Body content'];
 
 	$message = new ImapMessage(1, $headers, $structure, $body);
@@ -77,27 +80,27 @@ Toolkit::test(function (): void {
 });
 
 // Test getNumber
-Toolkit::test(function (): void {
-	$message = new ImapMessage(42, createHeaders(), createStructure(), []);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$message = new ImapMessage(42, $createHeaders(), $createStructure(), []);
 	Assert::same(42, $message->getNumber());
 });
 
 // Test countBodies
-Toolkit::test(function (): void {
-	$message = new ImapMessage(1, createHeaders(), createStructure(), ['part1', 'part2', 'part3']);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$message = new ImapMessage(1, $createHeaders(), $createStructure(), ['part1', 'part2', 'part3']);
 	Assert::same(3, $message->countBodies());
 });
 
 // Test countBodies with empty body
-Toolkit::test(function (): void {
-	$message = new ImapMessage(1, createHeaders(), createStructure(), []);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$message = new ImapMessage(1, $createHeaders(), $createStructure(), []);
 	Assert::same(0, $message->countBodies());
 });
 
 // Test getBodySection
-Toolkit::test(function (): void {
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
 	$body = ['Section 0', 'Section 1', 'Section 2'];
-	$message = new ImapMessage(1, createHeaders(), createStructure(), $body);
+	$message = new ImapMessage(1, $createHeaders(), $createStructure(), $body);
 
 	Assert::same('Section 0', $message->getBodySection(0));
 	Assert::same('Section 1', $message->getBodySection(1));
@@ -105,8 +108,8 @@ Toolkit::test(function (): void {
 });
 
 // Test getBodySection throws exception for invalid section
-Toolkit::test(function (): void {
-	$message = new ImapMessage(1, createHeaders(), createStructure(), ['Only one']);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$message = new ImapMessage(1, $createHeaders(), $createStructure(), ['Only one']);
 
 	Assert::exception(function () use ($message): void {
 		$message->getBodySection(5);
@@ -114,8 +117,8 @@ Toolkit::test(function (): void {
 });
 
 // Test getBodySection throws exception for negative section
-Toolkit::test(function (): void {
-	$message = new ImapMessage(1, createHeaders(), createStructure(), ['Content']);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$message = new ImapMessage(1, $createHeaders(), $createStructure(), ['Content']);
 
 	Assert::exception(function () use ($message): void {
 		$message->getBodySection(-1);
@@ -123,77 +126,77 @@ Toolkit::test(function (): void {
 });
 
 // Test getBodyCharset with charset parameter
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [
 		['attribute' => 'charset', 'value' => 'UTF-8'],
 	]);
-	$message = new ImapMessage(1, createHeaders(), $structure, ['Content']);
+	$message = new ImapMessage(1, $createHeaders(), $structure, ['Content']);
 
 	Assert::same('UTF-8', $message->getBodyCharset());
 });
 
 // Test getBodyCharset with ISO charset
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [
 		['attribute' => 'charset', 'value' => 'ISO-8859-1'],
 	]);
-	$message = new ImapMessage(1, createHeaders(), $structure, ['Content']);
+	$message = new ImapMessage(1, $createHeaders(), $structure, ['Content']);
 
 	Assert::same('ISO-8859-1', $message->getBodyCharset());
 });
 
 // Test getBodyCharset returns null when no charset
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [
 		['attribute' => 'other', 'value' => 'value'],
 	]);
-	$message = new ImapMessage(1, createHeaders(), $structure, ['Content']);
+	$message = new ImapMessage(1, $createHeaders(), $structure, ['Content']);
 
 	Assert::null($message->getBodyCharset());
 });
 
 // Test getBodyCharset with empty parameters
-Toolkit::test(function (): void {
-	$structure = createStructure();
-	$message = new ImapMessage(1, createHeaders(), $structure, ['Content']);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure();
+	$message = new ImapMessage(1, $createHeaders(), $structure, ['Content']);
 
 	Assert::null($message->getBodyCharset());
 });
 
 // Test getBodySectionText with 7BIT encoding (0)
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']]);
-	$message = new ImapMessage(1, createHeaders(), $structure, ['Plain text content']);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']]);
+	$message = new ImapMessage(1, $createHeaders(), $structure, ['Plain text content']);
 
 	$text = $message->getBodySectionText(0);
 	Assert::same('Plain text content', $text);
 });
 
 // Test getBodySectionText with BASE64 encoding (3)
-Toolkit::test(function (): void {
-	$structure = createStructure(3, [['attribute' => 'charset', 'value' => 'UTF-8']]);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(3, [['attribute' => 'charset', 'value' => 'UTF-8']]);
 	$encodedContent = base64_encode('Decoded content');
-	$message = new ImapMessage(1, createHeaders(), $structure, [$encodedContent]);
+	$message = new ImapMessage(1, $createHeaders(), $structure, [$encodedContent]);
 
 	$text = $message->getBodySectionText(0);
 	Assert::same('Decoded content', $text);
 });
 
 // Test getBodySectionText with QUOTED-PRINTABLE encoding (4)
-Toolkit::test(function (): void {
-	$structure = createStructure(4, [['attribute' => 'charset', 'value' => 'UTF-8']]);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(4, [['attribute' => 'charset', 'value' => 'UTF-8']]);
 	$encodedContent = quoted_printable_encode('Test content');
-	$message = new ImapMessage(1, createHeaders(), $structure, [$encodedContent]);
+	$message = new ImapMessage(1, $createHeaders(), $structure, [$encodedContent]);
 
 	$text = $message->getBodySectionText(0);
 	Assert::same('Test content', $text);
 });
 
 // Test getBodySectionText with explicit encoding parameter
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']]);
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']]);
 	$encodedContent = base64_encode('Base64 text');
-	$message = new ImapMessage(1, createHeaders(), $structure, [$encodedContent]);
+	$message = new ImapMessage(1, $createHeaders(), $structure, [$encodedContent]);
 
 	// Force BASE64 decoding
 	$text = $message->getBodySectionText(0, 3);
@@ -201,24 +204,24 @@ Toolkit::test(function (): void {
 });
 
 // Test getBodySectionText uses part encoding when available
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']], [
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']], [
 		['encoding' => 3], // BASE64
 	]);
 	$encodedContent = base64_encode('Part encoded');
-	$message = new ImapMessage(1, createHeaders(), $structure, [$encodedContent]);
+	$message = new ImapMessage(1, $createHeaders(), $structure, [$encodedContent]);
 
 	$text = $message->getBodySectionText(0);
 	Assert::same('Part encoded', $text);
 });
 
 // Test headers are converted to UTF-8
-Toolkit::test(function (): void {
-	$headers = createHeaders([
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$headers = $createHeaders([
 		'subject' => '=?UTF-8?B?VGVzdCBTdWJqZWN0?=',
 		'from' => 'sender@example.com',
 	]);
-	$structure = createStructure();
+	$structure = $createStructure();
 
 	$message = new ImapMessage(1, $headers, $structure, []);
 	$resultHeaders = $message->getHeaders();
@@ -227,8 +230,8 @@ Toolkit::test(function (): void {
 });
 
 // Test message with multiple body parts
-Toolkit::test(function (): void {
-	$structure = createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']], [
+Toolkit::test(function () use ($createHeaders, $createStructure): void {
+	$structure = $createStructure(0, [['attribute' => 'charset', 'value' => 'UTF-8']], [
 		['encoding' => 0],
 		['encoding' => 3],
 	]);
@@ -238,7 +241,7 @@ Toolkit::test(function (): void {
 		base64_encode('Base64 encoded part'),
 	];
 
-	$message = new ImapMessage(1, createHeaders(), $structure, $body);
+	$message = new ImapMessage(1, $createHeaders(), $structure, $body);
 
 	Assert::same(2, $message->countBodies());
 	Assert::same('Plain text part', $message->getBodySectionText(0));
